@@ -1,0 +1,2 @@
+-r base.txt
+waitress==2.1.2
