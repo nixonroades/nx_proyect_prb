@@ -12,11 +12,8 @@ ADMINS = []
 # APLICACIONES INSTALADAS (solo lo necesario para MCP)
 # ============================================================================
 INSTALLED_APPS = (
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
     'django.contrib.staticfiles',
     'usuarios',
     'mcp',
@@ -24,17 +21,12 @@ INSTALLED_APPS = (
 )
 
 # ============================================================================
-# MIDDLEWARE
+# MIDDLEWARE (simplificado para servidor MCP)
 # ============================================================================
 MIDDLEWARE = [
     'EMPRESAmcpsite.middleware.TimeZoneMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
 AUTHENTICATION_BACKENDS = ['usuarios.backends.UsuarioSistemaBackend', 'usuarios.backends.LDAPAuthBackend']
@@ -52,7 +44,6 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
-                'django.contrib.messages.context_processors.messages',
             ],
         },
     },
