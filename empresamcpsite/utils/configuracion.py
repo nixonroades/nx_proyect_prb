@@ -100,3 +100,84 @@ def validar_json(json_str):
     except (json.JSONDecodeError, KeyError, IndexError) as e:
         logger.error(f'{type(e).__name__},{str(e)}')
         return None
+
+
+def hash_password(password):
+    return hashlib.sha1(str(password).encode('utf-8')).hexdigest()
+
+
+def extract_credentials(environ):
+    """
+    Extrae usuario y contraseña del header Authorization
+
+    Args:
+        environ: Diccionario WSGI environ
+
+    Returns:
+        tuple: (username, password) o (None, None)
+    """
+    auth_header = environ.get('HTTP_AUTHORIZATION', '')
+
+    if not auth_header:
+        return None, None
+
+    # Basic Authentication: "Basic base64(usuario:contraseña)"
+    if auth_header.startswith('Basic '):
+        try:
+            # Decodificar base64
+            encoded = auth_header[6:]  # Quitar "Basic "
+            decoded = base64.b64decode(encoded).decode('utf-8')
+
+            # Formato: "usuario:contraseña"
+            if ':' in decoded:
+                username, password = decoded.split(':', 1)
+                return username.strip(), password.strip()
+        except Exception as e:
+            logger.error(f"Error decodificando Basic Auth: {e}")
+            return None, None
+
+    return None, None
+
+def authenticate_request(environ):
+    """
+    Autentica la petición usando las credenciales del header
+
+    Args:
+        environ: Diccionario WSGI environ
+
+    Returns:
+        tuple: (user, error_response)
+            user: Usuario autenticado o None
+            error_response: Tupla (status, headers, body) en caso de error, o None si OK
+    """
+    # Extraer credenciales
+    username, password = extract_credentials(environ)
+
+    if not username or not password:
+        error = {
+            'jsonrpc': '2.0',
+            'id': None,
+            'error': {
+                'code': -32000,
+                'message': 'Authentication required. Provide credentials in Authorization header (Basic Auth)'
+            }
+        }
+        return None, ('401 Unauthorized', [('Content-Type', 'application/json')], json.dumps(error).encode('utf-8'))
+
+    # Autenticar con Django
+    user = authenticate(username=username, password=password)
+
+    if not user:
+        logger.warning(f"Credenciales inválidas para usuario: {username}")
+        error = {
+            'jsonrpc': '2.0',
+            'id': None,
+            'error': {
+                'code': -32001,
+                'message': 'Invalid credentials'
+            }
+        }
+        return None, ('401 Unauthorized', [('Content-Type', 'application/json')], json.dumps(error).encode('utf-8'))
+
+    logger.info(f"Usuario autenticado: {username} ({getattr(user, 'nombre', 'N/A')})")
+    return user, None

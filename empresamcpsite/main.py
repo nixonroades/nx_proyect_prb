@@ -4,6 +4,9 @@ Servidor MCP con Waitress y Django
 import os
 import sys
 import logging
+import json
+
+from utils.configuracion import authenticate_request
 
 # Agregar el directorio actual al path (donde está main.py)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +44,16 @@ def application(environ, start_response):
     """
     import json
 
+    # Manejar CORS preflight
+    if environ['REQUEST_METHOD'] == 'OPTIONS':
+        start_response('200 OK', [
+            ('Content-Type', 'application/json'),
+            ('Access-Control-Allow-Origin', '*'),
+            ('Access-Control-Allow-Methods', 'POST, OPTIONS'),
+            ('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+        ])
+        return [b'']
+
     # Solo aceptar método POST
     if environ['REQUEST_METHOD'] != 'POST':
         start_response('405 Method Not Allowed', [
@@ -55,6 +68,15 @@ def application(environ, start_response):
             }
         }
         return [json.dumps(error).encode('utf-8')]
+
+    # ========== AUTENTICACIÓN ==========
+    user, auth_error = authenticate_request(environ)
+
+    if auth_error:
+        status, headers, body = auth_error
+        start_response(status, headers)
+        return [body]
+    # ========== FIN AUTENTICACIÓN ==========
 
     # Leer Content-Length
     try:
@@ -95,6 +117,15 @@ def application(environ, start_response):
         }
         return [json.dumps(error).encode('utf-8')]
 
+    if request_data.get('id') is None:
+        method = request_data.get('method', 'unknown')
+        logger.debug(f"Notification received (ignored): {method}")
+        # No enviar respuesta para notificaciones
+        start_response('200 OK', [
+            ('Content-Type', 'application/json; charset=utf-8'),
+        ])
+        return [b'']
+
     # Procesar la petición JSON-RPC
     response_data = process_request(request_data)
 
@@ -105,7 +136,7 @@ def application(environ, start_response):
         ('Content-Type', 'application/json; charset=utf-8'),
         ('Access-Control-Allow-Origin', '*'),
         ('Access-Control-Allow-Methods', 'POST, OPTIONS'),
-        ('Access-Control-Allow-Headers', 'Content-Type')
+        ('Access-Control-Allow-Headers', 'Content-Type, Authorization')
     ])
 
     return [json.dumps(response_data, ensure_ascii=False).encode('utf-8')]

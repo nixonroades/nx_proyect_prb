@@ -18,6 +18,9 @@ INSTALLED_APPS = (
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'usuarios',
+    'mcp',
+    'parametros',
 )
 
 # ============================================================================
@@ -33,6 +36,9 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+AUTHENTICATION_BACKENDS = ['usuarios.backends.UsuarioSistemaBackend', 'usuarios.backends.LDAPAuthBackend']
+
 
 # ============================================================================
 # TEMPLATES
